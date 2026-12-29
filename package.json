@@ -2,7 +2,7 @@
   "name": "giorgi-portfolio",
   "private": true,
   "scripts": {
-    "build:css": "sass style/style.scss style/style.css",
+    "build:css": "sass --no-source-map style/style.scss style/style.css",
     "build:pdf": "node script/build-pdf.cjs"
   },
   "devDependencies": {

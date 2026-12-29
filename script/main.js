@@ -231,8 +231,6 @@ function createCloud() {
 }
 
 // Content is loaded from portfolio-content.js and stays in memory while the page is open.
-// The local admin can write this object back to that code file, but nothing is stored in
-// localStorage or sessionStorage.
 const sourcePortfolioContent = window.PORTFOLIO_CONTENT || {};
 let portfolioContent =
   typeof structuredClone === "function"
@@ -276,7 +274,6 @@ portfolioContent.projects = [...manualProjects, ...managedProjects];
 
 function setEditableText(element, value, path) {
   element.textContent = value ?? "";
-  element.dataset.adminPath = path;
   return element;
 }
 
@@ -327,25 +324,6 @@ function updateProjectStack() {
       folder.style.clipPath = overlap > 0 ? `inset(0 0 ${overlap}px 0)` : "none";
     });
   });
-}
-
-function setContentValue(path, value) {
-  const parts = path.split(".");
-  let target = portfolioContent;
-
-  for (let index = 0; index < parts.length - 1; index += 1) {
-    const part = /^\d+$/.test(parts[index])
-      ? Number(parts[index])
-      : parts[index];
-    target = target?.[part];
-    if (target === undefined || target === null) return false;
-  }
-
-  const finalPart = /^\d+$/.test(parts.at(-1))
-    ? Number(parts.at(-1))
-    : parts.at(-1);
-  target[finalPart] = value;
-  return true;
 }
 
 function renderProfile() {
@@ -544,8 +522,7 @@ function renderProjects() {
         return firstDate - secondDate;
       });
 
-    // Keep an empty section visible for the local admin, but never split a
-    // real journey heading away from all of its project entries.
+    // Keep empty sections visible and headings with their first project.
     if (orderedProjects.length === 0) {
       currentPageSections.push({ section, projects: [] });
       return;
@@ -921,7 +898,6 @@ function renderFaq() {
   certificateLink.href = profile.certification.url;
   certificateLink.target = "_blank";
   certificateLink.rel = "noopener noreferrer";
-  certificateLink.dataset.adminHrefPath = "profile.certification.url";
   certificationParagraph.appendChild(certificateLink);
   certifications.append(certificationHeading, certificationParagraph);
 
@@ -1285,7 +1261,7 @@ function openProject(item) {
   projectFrameLoader.classList.remove("hidden");
   projectFrameLoader.textContent = projectUrl
     ? "Loading interactive preview…"
-    : "No live preview URL yet — use View source or add a live URL in the local admin.";
+    : "No live preview URL yet — use View source.";
   hasProjectPreview = false;
   projectFrame.src = "about:blank";
 
@@ -1298,7 +1274,7 @@ function openProject(item) {
       projectFrame.src = previewUrl.href;
     } catch {
       projectFrameLoader.textContent =
-        "This live preview URL is invalid. Edit it from the local admin.";
+        "This live preview URL is invalid.";
     }
   }
 
@@ -1317,13 +1293,7 @@ function openProject(item) {
 
 projectTimeline.addEventListener("click", (event) => {
   const item = event.target.closest(".timeline-item[data-modal]");
-  if (
-    !item ||
-    (document.body.classList.contains("admin-inline-editing") &&
-      event.target.closest("[data-admin-path]"))
-  ) {
-    return;
-  }
+  if (!item) return;
   openProject(item);
 });
 
@@ -1844,36 +1814,3 @@ document.addEventListener("visibilitychange", refreshWeatherMotion);
 buildStars();
 syncWeatherFrame();
 setWeather(portfolioContent.settings?.defaultWeather || "storm");
-
-const adminRequested =
-  new URLSearchParams(window.location.search).get("admin") === "1";
-const localAdminHosts = new Set(["localhost", "127.0.0.1", "::1"]);
-const desktopAdminViewport = window.matchMedia("(min-width: 1024px)");
-
-if (
-  adminRequested &&
-  localAdminHosts.has(window.location.hostname) &&
-  desktopAdminViewport.matches
-) {
-  const adminApi = {
-    getContent: () => portfolioContent,
-    replaceContent(nextContent) {
-      portfolioContent = nextContent;
-      window.PORTFOLIO_CONTENT = portfolioContent;
-      renderPortfolioContent();
-    },
-    renderContent: renderPortfolioContent,
-    setContentValue,
-    setWeather,
-    getWeather: () => currentWeather,
-    weatherModes,
-  };
-
-  window.portfolioAdminApi = adminApi;
-  const adminModuleUrl = new URL("./script/admin.js?v=4", window.location.href);
-  import(adminModuleUrl.href)
-    .then(({ initPortfolioAdmin }) => initPortfolioAdmin(adminApi))
-    .catch((error) =>
-      console.error("Could not initialize the local portfolio admin.", error),
-    );
-}

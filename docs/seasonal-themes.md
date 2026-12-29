@@ -14,7 +14,7 @@ Blocked storage still permits random event selection. If scene images fail to de
 
 `script/seasonal-calendar.js` contains dates and selection rules; `script/seasonal.js` handles storage and scheduling. `script/seasonal-effects.js` and `style/seasonal.css` render the scene. `script/seasonal-loader.js` and `style/seasonal-loader.css` provide the themed intro.
 
-`images/seasons/` contains four styles, each with desktop, portrait and transparent foreground WebP layers. The exports are lossless WebP at 3840×2160 (desktop/foreground) and 1290×2796 (portrait). They are resampled from smaller generated originals, not native 4K detail. Generation prompts and source/export dimensions are recorded in `seasonal-assets.json`. Unpublished design studio files and PNG masters remain excluded from Git.
+`images/seasons/` contains four styles, each with desktop, portrait and transparent foreground WebP layers. The exports are lossless WebP at 3840×2160 (desktop/foreground) and 1290×2796 (portrait). They are resampled from smaller generated originals, not native 4K detail. Unpublished design studio files and PNG masters remain excluded from Git.
 
 ## Validation
 
@@ -26,7 +26,6 @@ node script/check-seasonal.cjs
 node script/check-seasonal-intro.cjs
 node script/check-seasonal-decorations.cjs
 node script/check-project-top.cjs
-node script/check-admin-seasons.cjs
 node script/check-github-sync.cjs
 node script/check-mobile.cjs
 ```
@@ -37,10 +36,6 @@ Browser tests require Playwright and Chrome. `PORTFOLIO_TEST_URL` can target ano
 
 The Halloween loader includes the supplied hanging pumpkin garland. Winter uses softly lit frosted bulbs on the same original light tube; positioning avoids loading text and progress. Ghost concepts 01, 05 and 08 are small, translucent corner visitors behind the glass panel. Staggered visits can overlap, fade over several seconds, ripple slowly and respond to pointer/scroll depth. Ghosts have no glow or speech bubbles, hide for project dialogs and reduced motion, and are disposed when leaving Halloween. Original bat artwork and the complete flight/wing renderer remain unchanged.
 
-The ignored `seasonal-preview.html?theme=snow` is a local review wrapper, with `amber`, `silver`, `snow`, `fireside` and `original` available through the query string. It replaces only its embedded document's calendar bootstrap so both events can be reviewed year round. It does not add public theme controls or change the real calendar.
-
-## Admin previews and publishing
-
-The local desktop admin's Themes section switches previews without reloading or modifying content. A preview is encoded as `?admin=1&preview=THEME`; the override is ignored on public hosts. Returning to Automatic removes the preview parameter. The replay link opens a separate tab, preserving unsaved editor form values.
+## Project publishing
 
 The repository sync reads all pages of public repositories and writes the generated list only after a successful complete scan. Rate limits and language API failures leave the previous data intact. Credentials are sent only to the GitHub API. The scheduled workflow serializes runs, commits changes and explicitly requests a Pages rebuild when data changes; manual and configuration-triggered runs also request publication. GitHub scheduled jobs are best-effort and may be delayed.
