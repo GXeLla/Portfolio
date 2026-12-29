@@ -6,7 +6,7 @@ body[data-season="fireside"]{--glow:#f5c776;--mist:#97713e;--text:#fff7e8;--mute
 body[data-season] :is(#bg_main,.video-overlay){display:none!important}
 body[data-season] .border{top:50svh;height:84svh;width:92%;border:1px solid transparent;border-radius:15px;background:transparent;box-shadow:none;backdrop-filter:none;transition:background .8s,border-color .8s,box-shadow .8s}
 /* Celestial appearance and resting positions come unchanged from the original stylesheet. */
-body[data-season]{--environment-filter:brightness(1) saturate(1);--light-wash:transparent}
+body[data-season]{--environment-filter:none;--light-wash:transparent}
 body[data-season][data-weather="day"]{--environment-filter:brightness(1.48) saturate(.82);--light-wash:#ffefb824}
 body[data-season][data-weather="clear-night"]{--environment-filter:brightness(.76) saturate(.9);--light-wash:#223d872e}
 body[data-season][data-weather="sunset"]{--environment-filter:brightness(.94) sepia(.2) saturate(1.25);--light-wash:#b5452736}
@@ -16,9 +16,9 @@ body[data-season] .border .main-intro{max-width:100%;width:100%;padding:0 8px;al
 body[data-season] .border .links-group .link{transition:background .3s,color .3s;transform:none!important}
 body[data-season] .border .links-group .link.active{background:linear-gradient(90deg,color-mix(in srgb,var(--glow) 16%,transparent),#ffffff0c);color:#fff}
 body[data-season] .border .links-group .link::before{background:var(--glow);box-shadow:0 0 8px var(--glow)}
-.season-scene{display:none;position:fixed;inset:0;overflow:hidden;pointer-events:none;isolation:isolate;z-index:0;--px:0px;--py:0px}
+.season-scene{display:none;position:fixed;inset:0;overflow:hidden;pointer-events:none;isolation:isolate;z-index:0}
 [data-season] .season-scene{display:block;background:#080d19}
-.season-art{position:absolute;inset:-16px;background-image:var(--landscape);background-size:100% 100%;background-position:center;transform:translate3d(calc(var(--px)*-.7),calc(var(--py)*-.7),0);filter:var(--environment-filter);transition:filter 1.8s ease;will-change:transform}
+.season-art{position:absolute;inset:-16px;background-image:var(--landscape);background-size:100% 100%;background-position:center;filter:var(--environment-filter);transition:filter 1.8s ease;will-change:transform}
 /* Near branches and corner props cross the glass frame; all input passes through. */
 .season-foreground{display:none;position:fixed;inset:-32px;z-index:490;pointer-events:none;filter:var(--environment-filter);transition:filter 1.8s;will-change:transform}
 
@@ -32,7 +32,7 @@ body[data-season] .border .links-group .link::before{background:var(--glow);box-
 [data-weather="day"] .season-horizon{opacity:.35;background:radial-gradient(ellipse at 74% 12%,#fff4bd66,transparent 65%)}
 .season-vignette{position:absolute;inset:0;box-shadow:inset 0 0 110px #03050950}
 .season-fog{position:absolute;left:-25%;width:150%;height:45%;bottom:-18%;opacity:.24;background:radial-gradient(ellipse at 20% 55%,var(--mist),transparent 38%),radial-gradient(ellipse at 75% 50%,var(--mist),transparent 40%);filter:blur(35px);animation:season-mist 34s ease-in-out infinite alternate}
-.season-fog.far{bottom:12%;opacity:.12;animation-duration:49s;animation-direction:alternate-reverse;transform:translate3d(var(--px),var(--py),0)}
+.season-fog.far{bottom:12%;opacity:.12;animation-duration:49s;animation-direction:alternate-reverse}
 .season-water{position:absolute;bottom:0;left:0;right:0;height:19%;background:repeating-linear-gradient(176deg,transparent 0 19px,#e1c6a907 20px,transparent 22px 39px);mask:linear-gradient(transparent,#0009);animation:season-water 9s ease-in-out infinite alternate}
 .season-lights{position:absolute;inset:0;opacity:.6;background:radial-gradient(circle at 2% 83%,#f3af5355,transparent 9%),radial-gradient(circle at 98% 66%,#f3af5333,transparent 7%);animation:season-glow 5s ease-in-out infinite alternate}
 [data-season="silver"] .season-lights{display:none}
@@ -68,7 +68,7 @@ body[data-season]:not([data-weather="storm"]) .season-snow{display:none}
    The full foreground stays hidden here: its lower decorations have separate
    layers. Fade only the canopy's lower edge, keeping the upper corners intact. */
 @media(max-width:768px),(max-height:500px){
- .season-front-art.top{display:block;background-size:100% auto;background-position:center 24px;translate:0 var(--canopy-offset,0px);mask-image:linear-gradient(to bottom,#000 0,#000 96px,transparent 168px)}
+ .season-front-art.top{display:block;background-size:100% auto;background-position:center 24px;mask-image:linear-gradient(to bottom,#000 0,#000 96px,transparent 168px)}
 }
 @media(max-height:500px){body[data-season] .border{top:54px;height:calc(100svh - 110px);left:10px;width:calc(100vw - 20px)}.season-art{background-image:var(--landscape)}}
 @media(max-width:768px) and (min-height:501px){.season-front-art.corner{display:block;inset:auto auto 0 0;width:34%;height:28%;background-size:auto 48svh;background-position:left bottom;mask:linear-gradient(to bottom,transparent,#000 15%);pointer-events:none}body[data-season] .border .messages{padding-bottom:110px}}
@@ -84,7 +84,7 @@ body[data-season] .weather-shell{z-index:479}
 
 /* Silver Halloween: cool valley mist behind the glass, with two drifting depths. */
 [data-season="silver"] .season-fog.far{bottom:19%;height:38%;opacity:.34;filter:blur(26px);background:radial-gradient(ellipse at 12% 70%,#c5c7dcbb,transparent 42%),radial-gradient(ellipse at 49% 57%,#a9b5c9aa,transparent 43%),radial-gradient(ellipse at 88% 68%,#d2cbe1bb,transparent 42%);mask-image:linear-gradient(transparent,#000 24%,#000 78%,transparent);animation:silver-fog-far 46s ease-in-out infinite alternate}
-[data-season="silver"] .season-fog.near{bottom:-5%;height:43%;opacity:.46;filter:blur(20px);background:radial-gradient(ellipse at 8% 55%,#c4c8d9c9,transparent 39%),radial-gradient(ellipse at 43% 68%,#aab8cec2,transparent 43%),radial-gradient(ellipse at 77% 44%,#d6cfe4b8,transparent 38%),radial-gradient(ellipse at 100% 72%,#b4c1d6c4,transparent 40%);mask-image:linear-gradient(transparent,#000 23%,#000 81%,transparent);transform:translate3d(calc(var(--px)*1.5),calc(var(--py)*.7),0);animation:silver-fog-near 31s ease-in-out -12s infinite alternate}
+[data-season="silver"] .season-fog.near{bottom:-5%;height:43%;opacity:.46;filter:blur(20px);background:radial-gradient(ellipse at 8% 55%,#c4c8d9c9,transparent 39%),radial-gradient(ellipse at 43% 68%,#aab8cec2,transparent 43%),radial-gradient(ellipse at 77% 44%,#d6cfe4b8,transparent 38%),radial-gradient(ellipse at 100% 72%,#b4c1d6c4,transparent 40%);mask-image:linear-gradient(transparent,#000 23%,#000 81%,transparent);animation:silver-fog-near 31s ease-in-out -12s infinite alternate}
 @keyframes silver-fog-far{from{translate:-3% 1%;opacity:.26}to{translate:6% -3%;opacity:.38}}
 @keyframes silver-fog-near{from{translate:5% 3%;opacity:.36}to{translate:-5% -2%;opacity:.49}}
 @media(max-width:768px),(max-height:500px){[data-season="silver"] .season-fog.far{filter:blur(18px)}[data-season="silver"] .season-fog.near{filter:blur(16px);height:39%;bottom:-3%}}
@@ -92,3 +92,18 @@ body[data-season] .weather-shell{z-index:479}
 /* Snow: left foliage sits behind the glass, while the right edge crosses it. */
 [data-season="snow"] .season-foreground:not(.season-foreground-back){mask-image:linear-gradient(to right,transparent 48%,#000 52%)}
 [data-season="snow"] .season-foreground-back{z-index:478;mask-image:linear-gradient(to right,#000 48%,transparent 52%)}
+
+/* Each desktop snow layer paints only its visible 52%. Keep the same image
+   scale and the 48–52% overlap across the glass. Compact art uses other masks. */
+@media(min-width:769px) and (min-height:501px){
+ [data-season="snow"] .season-foreground:not(.season-foreground-back),
+ [data-season="snow"] .season-foreground-back{mask-image:none}
+ [data-season="snow"] .season-front-art.full{
+  left:48%;background-size:calc(100% / .52) 100%;background-position:right bottom;
+  mask-image:linear-gradient(to right,transparent,#000 calc(4% / .52))
+ }
+ [data-season="snow"] .season-foreground-back .season-front-art.full{
+  left:0;right:48%;background-position:left bottom;
+  mask-image:linear-gradient(to left,transparent,#000 calc(4% / .52))
+ }
+}

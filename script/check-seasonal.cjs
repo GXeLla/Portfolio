@@ -8,6 +8,12 @@ async function open(browser,{date='2026-10-29T12:00:00+04:00',theme,viewport={wi
  await page.route(/\.(mp4|mov)(\?.*)?$/,r=>r.fulfill({status:204,body:''}));
  await page.clock.setFixedTime(new Date(date));
  await page.addInitScript(({theme,storage})=>{
+  window.rainCreated=0;
+  new MutationObserver(records=>{
+   for(const record of records)for(const node of record.addedNodes){
+    if(node.classList?.contains('rain-particle'))window.rainCreated++;
+   }
+  }).observe(document,{childList:true,subtree:true});
   if(!localStorage.getItem('season-test-roll'))localStorage.setItem('season-test-roll','.99');
   if(theme&&!localStorage.getItem('portfolio-seasonal-choice-v1')){const christmas=['snow','fireside'].includes(theme);localStorage.setItem('portfolio-seasonal-choice-v1',JSON.stringify({version:1,event:christmas?'christmas':'halloween',cycle:christmas?'2026-christmas':'2026-halloween',theme}));}
   const roll=Number(localStorage.getItem('season-test-roll')||'.99');Math.random=()=>roll;
@@ -45,6 +51,9 @@ async function clickWeather(page){
    const image=await page.locator('.season-art').evaluate(e=>new Promise(resolve=>{const img=new Image();img.onload=()=>resolve(img.naturalWidth);img.onerror=()=>resolve(0);img.src=getComputedStyle(e).backgroundImage.slice(5,-2)}));
    assert.equal(image,viewport.width<=768&&viewport.height>500?1290:3840);
    await page.locator('.loading-container').waitFor({state:'hidden'});
+   const drops=await page.evaluate(()=>window.rainCreated);
+   if(winter)assert.equal(drops,0,'Winter must not create hidden rain during loading');
+   else assert(drops>0,'Autumn still has storm rain');
    await page.emulateMedia({reducedMotion:'reduce'});
    await page.waitForFunction(()=>matchMedia('(prefers-reduced-motion: reduce)').matches&&!document.querySelector('.sun.go-up,.sun.go-down,.moon.go-up,.moon.go-down'));
    for(let i=0;i<4;i++){await clickWeather(page);assert.equal(await page.locator('body').getAttribute('data-season'),theme);}
@@ -64,6 +73,9 @@ async function clickWeather(page){
    if(!winter){
     const bat=page.locator('.season-bat').first(),before=await bat.locator('path').first().getAttribute('d');await page.waitForTimeout(150);
     assert.notEqual(await bat.locator('path').first().getAttribute('d'),before,'Wings animate after promotion');
+   }else{
+    assert.equal(await page.evaluate(()=>window.rainCreated),0,'No hidden rain after weather and motion changes');
+    assert(await page.locator('.season-snow').first().isVisible(),'Snow remains visible');
    }
    if(viewport.height>500)await page.screenshot({path:path.join(process.env.TEMP,`portfolio-auto-${theme}-${viewport.width}.png`)});
    assert.deepEqual(errors,[]);console.log(`PASS ${viewport.width}x${viewport.height} ${theme}: calendar, loader, assets, no toolbar, four weather modes, tabs, transparency, motion`);await page.close();
@@ -94,7 +106,17 @@ async function clickWeather(page){
   }
   {const{page,errors}=await open(browser,{storage:false});await page.locator('.season-art').waitFor();assert.deepEqual(errors,[]);await page.close();console.log('PASS storage blocked fallback');}
   {
-   const page=await browser.newPage();await page.clock.setFixedTime(new Date('2026-10-29T12:00:00+04:00'));await page.route('**/images/seasons/**',r=>r.fulfill({status:404,body:''}));await page.goto(base,{waitUntil:'domcontentloaded'});await page.locator('body:not([data-season])').waitFor();assert.equal(await page.locator('.season-scene').count(),0);await page.close();console.log('PASS asset failure restores Original');
+   const page=await browser.newPage();
+   await page.clock.setFixedTime(new Date('2026-12-25T12:00:00+04:00'));
+   await page.route('**/images/seasons/**',async r=>{
+    await new Promise(resolve=>setTimeout(resolve,300));
+    await r.fulfill({status:404,body:''});
+   });
+   await page.goto(base,{waitUntil:'domcontentloaded'});
+   await page.locator('body:not([data-season])').waitFor();
+   assert.equal(await page.locator('.season-scene').count(),0);
+   await page.locator('.rain-particle').first().waitFor({state:'attached'});
+   await page.close();console.log('PASS winter asset failure restores Original including storm rain');
   }
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

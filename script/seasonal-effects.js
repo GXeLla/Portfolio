@@ -22,12 +22,12 @@
    window.PortfolioSeasonalLoader.set(doc,'original');
    sources.forEach(([e,src])=>{if(src)e.src=src;});
    video.load();
-   if(doc.body.dataset.weather==='storm')video.play().catch(()=>{});
+   if(doc.body.dataset.weather==='storm'&&!doc.hidden&&!view.matchMedia('(prefers-reduced-motion: reduce)').matches)video.play().catch(()=>{});
   };
   window.PortfolioSeasonalLoader.set(doc,id);
   doc.body.dataset.season=id;
   video.pause();sources.forEach(([e])=>e.removeAttribute('src'));video.load();
-  const kind=view.innerWidth<=768&&view.innerHeight>500?'mobile':'desktop';
+  const kind=view.matchMedia('(max-width:768px) and (min-height:501px)').matches?'mobile':'desktop';
   const decoded=await Promise.all([kind,'foreground'].map(async kind=>{
    const image=new Image();image.src=new URL(`./images/seasons/${id}-${kind}.webp`,doc.baseURI).href;
    try{await image.decode();return true;}catch{return false;}
@@ -35,7 +35,9 @@
   if(request!==pending||cancelled)return;
   if(decoded.some(ok=>!ok)){dispose();dispose=()=>{};return;}
   const panel=doc.querySelector('.border');
+  let w,h;
   function syncGlass(){
+   w=view.innerWidth;h=view.innerHeight;
    const rect=panel.getBoundingClientRect();
    Object.assign(glass.style,{left:`${rect.left}px`,top:`${rect.top}px`,width:`${rect.width}px`,height:`${rect.height}px`,borderRadius:view.getComputedStyle(panel).borderRadius,visibility:'visible'});
   }
@@ -48,7 +50,9 @@
   scene.querySelectorAll('.season-fog').forEach(fog=>motionLayer.append(fog));
   if(winter)motionLayer.insertAdjacentHTML('beforeend','<div class="season-snowman"><i class="snow-body"></i><i class="snow-head"></i><i class="snow-hat"></i><i class="snow-scarf"></i><i class="snow-nose"></i></div>');
   const asset=kind=>new URL(`./images/seasons/${id}-${kind}.webp`,doc.baseURI).href;
-  scene.querySelector('.season-art').style.cssText=`--landscape:url("${asset('desktop')}");--portrait:url("${asset('mobile')}")`;
+  const art=scene.querySelector('.season-art'),far=scene.querySelector('.season-fog.far');
+  const near=id==='silver'?scene.querySelector('.season-fog.near'):null;
+  art.style.cssText=`--landscape:url("${asset('desktop')}");--portrait:url("${asset('mobile')}")`;
   front.innerHTML='<div class="season-front-art full"></div><div class="season-front-art left"></div><div class="season-front-art right"></div><div class="season-front-art floor"></div><div class="season-front-art corner"></div><div class="season-front-art top"></div>';
   front.style.setProperty('--foreground',`url("${asset('foreground')}")`);
   if(id==='snow'){
@@ -56,6 +60,9 @@
    doc.body.append(rearForeground);
   }
 
+  const compact=view.matchMedia('(max-width:768px),(max-height:500px)');
+  const foregrounds=rearForeground?[front,rearForeground]:[front];
+  const canopies=foregrounds.map(layer=>layer.querySelector('.season-front-art.top'));
   const bats=[];
   if(!winter)for(let i=0;i<9;i++){
    const e=doc.createElement('span');e.className='season-bat';e.innerHTML=batSVG;
@@ -72,7 +79,7 @@
   const motion=view.matchMedia('(prefers-reduced-motion: reduce)');
   const ghosts=!winter?view.PortfolioSeasonalGhosts?.create(doc):null;
   let tx=0,ty=0,x=0,y=0,scroll=0,raf=0,last=0,time=0,disposed=false;
-  const pointer=e=>{tx=e.clientX/view.innerWidth*2-1;ty=e.clientY/view.innerHeight*2-1};
+  const pointer=e=>{tx=e.clientX/w*2-1;ty=e.clientY/h*2-1};
   const reset=()=>{tx=0;ty=0};
   const scrolling=e=>{if(e.target.matches?.('.messages'))scroll=e.target.scrollTop};
   doc.addEventListener('pointermove',pointer,{passive:true});doc.addEventListener('pointerleave',reset);doc.addEventListener('scroll',scrolling,{capture:true,passive:true});
@@ -80,15 +87,18 @@
    if(disposed)return;
    const dt=last?Math.min((now-last)/1000,.05):0;last=now;time+=dt;
    x+=(tx-x)*Math.min(1,dt*3.8);y+=(ty-y)*Math.min(1,dt*3.8);
-   scene.style.setProperty('--px',`${x*7+Math.sin(time*.09)*1.2}px`);
-   scene.style.setProperty('--py',`${y*5+Math.sin(time*.13)-Math.min(scroll*.012,5)}px`);
+   // Move just the painted layers. Inherited per-frame variables forced
+   // style updates across every snowflake, decoration and foreground child.
+   const px=x*7+Math.sin(time*.09)*1.2,py=y*5+Math.sin(time*.13)-Math.min(scroll*.012,5);
+   art.style.transform=`translate3d(${px*-.7}px,${py*-.7}px,0)`;
+   far.style.transform=`translate3d(${px}px,${py}px,0)`;
+   if(near)near.style.transform=`translate3d(${px*1.5}px,${py*.7}px,0)`;
    const frontY=-y*12+Math.cos(time*.14)-Math.min(scroll*.025,10);
-   front.style.transform=`translate3d(${-x*18+Math.sin(time*.18)*1.5}px,${frontY}px,0)`;
+   const shift=`translate3d(${-x*18+Math.sin(time*.18)*1.5}px,${frontY}px,0)`;
+   for(const layer of foregrounds)layer.style.transform=shift;
    // Keep the shallow upper canopy near the viewport edge while the deeper
    // foreground moves farther. Its eight-pixel bleed covers this smaller motion.
-   front.style.setProperty('--canopy-offset',`${-frontY*.75}px`);
-   if(rearForeground){rearForeground.style.transform=front.style.transform;rearForeground.style.setProperty('--canopy-offset',`${-frontY*.75}px`);}
-   const w=view.innerWidth,h=view.innerHeight;
+   if(compact.matches)for(const canopy of canopies)canopy.style.translate=`0 ${-frontY*.75}px`;
    bats.forEach(bat=>{
     const {e,wings,seed,depth,speed,direction}=bat;
     const p=(time*speed+seed*.19)%1,pace=p+Math.sin(p*Math.PI*2+seed)*.018;
@@ -120,9 +130,18 @@
    ghosts?.tick(time,x,y,scroll);
    raf=view.requestAnimationFrame(tick);
   }
-  const schedule=()=>{view.cancelAnimationFrame(raf);last=0;if(!doc.hidden&&!motion.matches)raf=view.requestAnimationFrame(tick);if(motion.matches){ghosts?.hide(time);front.style.transform='none';front.style.removeProperty('--canopy-offset');if(rearForeground){rearForeground.style.transform='none';rearForeground.style.removeProperty('--canopy-offset');}bats.forEach(({e},i)=>e.style.transform=`translate(${i*137%view.innerWidth}px,${30+i*33}px)`)}};
+  const schedule=()=>{
+   view.cancelAnimationFrame(raf);last=0;
+   if(!doc.hidden&&!motion.matches)raf=view.requestAnimationFrame(tick);
+   if(motion.matches){
+    ghosts?.hide(time);
+    for(const layer of [art,far,near,...foregrounds])if(layer)layer.style.transform='';
+    for(const canopy of canopies)canopy.style.translate='';
+    bats.forEach(({e},i)=>e.style.transform=`translate(${i*137%w}px,${30+i*33}px)`);
+   }
+  };
   doc.addEventListener('visibilitychange',schedule);motion.addEventListener('change',schedule);schedule();
-  stopScene=()=>{disposed=true;view.cancelAnimationFrame(raf);ghosts?.dispose();glassObserver.disconnect();view.removeEventListener('resize',syncGlass);doc.removeEventListener('pointermove',pointer);doc.removeEventListener('pointerleave',reset);doc.removeEventListener('scroll',scrolling,true);doc.removeEventListener('visibilitychange',schedule);motion.removeEventListener('change',schedule);scene.style.removeProperty('--px');scene.style.removeProperty('--py')};
+  stopScene=()=>{disposed=true;view.cancelAnimationFrame(raf);ghosts?.dispose();glassObserver.disconnect();view.removeEventListener('resize',syncGlass);doc.removeEventListener('pointermove',pointer);doc.removeEventListener('pointerleave',reset);doc.removeEventListener('scroll',scrolling,true);doc.removeEventListener('visibilitychange',schedule);motion.removeEventListener('change',schedule)};
  }
  window.PortfolioSeasonalEffects={apply,clear(){++pending;dispose();dispose=()=>{};}};
 })();

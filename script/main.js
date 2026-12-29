@@ -16,13 +16,13 @@ setTimeout(function () {
 
   setTimeout(function () {
     preloader.style.display = "none";
+    clearInterval(introRainTimer);
   }, 600);
 }, 4400);
 
 //cloud raindrops
 function rain() {
   if (motionPreference.matches || document.hidden) return;
-  if (document.querySelector('.loading-container')?.dataset.seasonLoader) return;
   //creating rain properties
   let cloud = document.querySelector(".cloud");
   let e = document.createElement("div");
@@ -45,26 +45,30 @@ function rain() {
   }, 2000);
 }
 
-//creates every 20ms each drop
-let intervalId = setInterval(function () {
-  rain();
-}, 20);
-
-//timeout after 9s it stops creating divs
-setTimeout(function () {
-  clearInterval(intervalId);
-}, 9000);
+// Seasonal loaders replace the cloud. Resume it only if the scene falls back
+// to the original during the visible intro.
+let introRainTimer;
+function syncIntroRain() {
+  clearInterval(introRainTimer);
+  const intro = document.querySelector(".loading-container");
+  if (!intro.dataset.seasonLoader && intro.style.display !== "none") {
+    introRainTimer = setInterval(rain, 20);
+  }
+}
+syncIntroRain();
 
 // main outside border rain
 
 const rainContainer = document.querySelector(".weather");
 const activeRainParticles = new Set();
+let rainBounds, splashImpact;
 
 function createDrop() {
   if (motionPreference.matches || document.hidden || activeRainParticles.size >= rainParticleLimit) return;
-  const containerRect = rainContainer.getBoundingClientRect();
+  const containerRect = rainBounds || rainContainer.getBoundingClientRect();
 
   if (containerRect.width === 0 || containerRect.height === 0) return;
+  rainBounds = containerRect;
 
   // The falling streak and its splash share one parent and therefore one exact X center.
   const particle = document.createElement("div");
@@ -90,8 +94,9 @@ function createDrop() {
   // The visible impact is the splash's TOP border, not the viewport bottom.
   // Measuring its untransformed layout keeps the existing splash animation and
   // accounts for its height/border without duplicating those CSS dimensions.
-  const impactY = splash.offsetTop + splash.clientTop / 2;
-  const landingY = Math.max(impactY - streakHeight, 0);
+  // All splashes share geometry until the next resize or weather change.
+  splashImpact ??= splash.offsetTop + splash.clientTop / 2;
+  const landingY = Math.max(splashImpact - streakHeight, 0);
   const fallAnimation = streak.animate(
     [
       {
@@ -1472,6 +1477,9 @@ function measureWeatherPerformance(now) {
 function startRain() {
   stopRain();
   if (motionPreference.matches || document.hidden) return;
+  // The winter scenes supply their own snow instead of border rain.
+  const season = document.body.dataset.season;
+  if (season === "snow" || season === "fireside") return;
   const constrained = weatherLowPerformance || navigator.hardwareConcurrency <= 4 || navigator.deviceMemory <= 4 || navigator.connection?.saveData;
   const mobile = window.matchMedia("(max-width: 700px)").matches;
   rainParticleLimit = constrained ? 12 : mobile ? 24 : 48;
@@ -1486,6 +1494,7 @@ function startRain() {
 function stopRain() {
   clearInterval(borderRainInterval);
   cancelAnimationFrame(weatherPerformanceFrame);
+  rainBounds = splashImpact = undefined;
 
   activeRainParticles.forEach((particle) => {
     particle
@@ -1518,7 +1527,7 @@ function hideClouds() {
 }
 
 function playVideo() {
-  if (motionPreference.matches || document.hidden) return;
+  if (motionPreference.matches || document.hidden || document.body.dataset.season) return;
   const playPromise = bgVideo.play();
   playPromise?.catch(() => {});
 }
@@ -1810,6 +1819,12 @@ function refreshWeatherMotion() {
 }
 motionPreference.addEventListener("change", refreshWeatherMotion);
 document.addEventListener("visibilitychange", refreshWeatherMotion);
+
+// Calendar boundaries and failed image decodes can switch the scene in place.
+new MutationObserver(() => {
+  syncIntroRain();
+  if (currentWeather === "storm") startRain();
+}).observe(document.body, { attributes: true, attributeFilter: ["data-season"] });
 
 buildStars();
 syncWeatherFrame();

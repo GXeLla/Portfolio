@@ -4,9 +4,13 @@
  function christmasWrap(doc,loader){
   const ns='http://www.w3.org/2000/svg',view=doc.defaultView;
   const layers=['back','front'].map(depth=>{const svg=doc.createElementNS(ns,'svg');svg.classList.add('tube-string-wrap',depth);svg.setAttribute('aria-hidden','true');loader.append(svg);return svg;});
+  // Fonts and ResizeObserver can both notify us for the initial size. Only
+  // the separate text-aware garland needs to reflow when fonts finish.
+  let lastWidth,lastHeight;
   function position(){
    const w=loader.clientWidth,h=loader.clientHeight;
-   if(!w||!h)return;
+   if(!w||!h||(w===lastWidth&&h===lastHeight))return;
+   lastWidth=w;lastHeight=h;
    layers.forEach(svg=>{svg.setAttribute('viewBox',`0 0 ${w} ${h}`);svg.replaceChildren();});
    const colors=['#d8bd87','#91b9a9','#b8a4c8','#c59387'];
    for(const tube of loader.querySelectorAll('.light')){
